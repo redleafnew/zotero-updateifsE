@@ -928,7 +928,8 @@ export class KeyExampleFactory {
         // const journalName = "食品科学";
        const resp = await Zotero.HTTP.request(
             "GET",
-            `http://121.196.229.180:8080/v1/journals/cnki/${encodeURI(pubT)}`,
+            // 原地址121.196.229.180:8080修改为soil.magiczotero.top 20261213
+            `http://soil.magiczotero.top/v1/journals/cnki/${encodeURI(pubT)}`,
             {headers: {pluginID: "greenfrog@redleafnew.me"}}
         );
         // return JSON.parse(resp.responseText);
