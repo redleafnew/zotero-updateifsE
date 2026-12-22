@@ -1,6 +1,6 @@
 # Green Frog
 
-[![zotero target version](https://img.shields.io/badge/Zotero-8/9/10-green?style=flat-square&logo=zotero&logoColor=CC2936)](https://www.zotero.org)
+[![zotero target version](https://img.shields.io/badge/Zotero-11-green?style=flat-square&logo=zotero&logoColor=CC2936)](https://www.zotero.org)
 [![version](https://img.shields.io/github/package-json/v/redleafnew/zotero-updateifsE?style=flat-square)](https://github.com/redleafnew/zotero-updateifsE/releases/)
 [![download number](https://img.shields.io/github/downloads/redleafnew/zotero-updateifsE/latest/total?style=flat-square)](https://github.com/redleafnew/zotero-updateifsE/releases/)
 [![license](https://img.shields.io/github/license/redleafnew/zotero-updateifsE?style=flat-square)](#license)
@@ -10,7 +10,13 @@
 
 # 注意：
 
-[最新版](https://github.com/redleafnew/zotero-updateifsE/releases/latest)仅支持Zotero 8.0及以上版本，Zotero 6.0请下载[0.13.0](https://github.com/redleafnew/zotero-updateifsE/releases/tag/0.13.0)，Zotero 7.0请下载[0.22.0](https://github.com/redleafnew/zotero-updateifsE/releases/tag/v0.22.0)。
+[最新版插件](https://github.com/redleafnew/zotero-updateifsE/releases/latest) 支持 Zotero 11.0，其他版本参照下表下载对应版本插件。
+
+| Zotero 版本 | 插件版本 | 下载 |
+| --- | --- | --- |
+| Zotero 8、9、10 | 0.22.4 | [下载页面](https://github.com/redleafnew/zotero-updateifsE/releases/tag/v0.22.4) |
+| Zotero 7 | 0.22.0 | [下载页面](https://github.com/redleafnew/zotero-updateifsE/releases/tag/v0.22.0) |
+| Zotero 6 | 0.13.0 | [下载页面](https://github.com/redleafnew/zotero-updateifsE/releases/tag/0.13.0) |
 
 ## 主要功能
 
@@ -69,7 +75,13 @@
 
 # Reminder：
 
-The [latest version](https://github.com/redleafnew/zotero-updateifsE/releases/latest) only supports Zotero 8.0 (or later versions), Zotero 6.0 users could download [0.13.0](https://github.com/redleafnew/zotero-updateifsE/releases/tag/0.13.0), Zotero 7.0 users could download [0.22.0](https://github.com/redleafnew/zotero-updateifsE/releases/tag/v0.22.0).
+The [latest version](https://github.com/redleafnew/zotero-updateifsE/releases/latest) only supports Zotero 11.0 (or later versions). For other versions, refer to the table below to download the corresponding version plugin.
+
+| Zotero version | Plugin version | Download |
+| --- | --- | --- |
+| Zotero 8, 9, and 10 | 0.22.4 | [Download page](https://github.com/redleafnew/zotero-updateifsE/releases/tag/v0.22.4) |
+| Zotero 7 | 0.22.0 | [Download page](https://github.com/redleafnew/zotero-updateifsE/releases/tag/v0.22.0) |
+| Zotero 6 | 0.13.0 | [Download page](https://github.com/redleafnew/zotero-updateifsE/releases/tag/0.13.0) |
 
 ## Features
 
