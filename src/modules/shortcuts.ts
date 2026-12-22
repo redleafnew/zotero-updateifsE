@@ -22,27 +22,34 @@ export function registerShortcuts() {
       // 从easyScholar更新期刊信息
       if (data.keyboard.equals(`${keyControl},${keyUpdateJournalInfo}`)) {
         if (ifUpdateJournalInfo && (keyUpdateJournalInfo !== "")) {
-          const itemID = Zotero_Tabs._tabs[Zotero_Tabs.selectedIndex].data.itemID;
-          // do nothing when trigger in the reader tab
-          if (itemID) {
-            return;
-          } else if (KeyExampleFactory.getSelectedItems()) {
-            KeyExampleFactory.setExtraItems();
-          } else {
-            return;
-          }
+          const win = ev.view as (Window & { ZoteroPane?: any; Zotero_Tabs?: any }) | null;
+          const pane = win?.ZoteroPane;
+          const tabs = win?.Zotero_Tabs;
+          // Library actions only make sense in a loaded library tab. Zotero 11
+          // allows reader/note tabs and unloaded library tabs in any position.
+          if (!pane?.libraryView || !tabs?.selectedIsLibrary) return;
+          const items = pane.getSelectedItems();
+          if (items.length) KeyExampleFactory.setExtraItems(items);
         }
       }
       // 题目大小写改为句首字母大小写
       if (data.keyboard.equals(`${keyControl},${keyTitleSentence}`)) {
         if (ifTitleSentence && (keyTitleSentence !== "")) {
-          HelperExampleFactory.chanItemTitleCase();
+          const win = ev.view as (Window & { ZoteroPane?: any; Zotero_Tabs?: any }) | null;
+          const pane = win?.ZoteroPane;
+          const tabs = win?.Zotero_Tabs;
+          if (!pane?.libraryView || !tabs?.selectedIsLibrary) return;
+          HelperExampleFactory.chanItemTitleCase(pane.getSelectedItems());
         }
       }
       // 期刊名称大小写
       if (data.keyboard.equals(`${keyControl},${keyPubTitleCase}`)) {
         if (ifPubTitleCase && (keyPubTitleCase !== "")) {
-          HelperExampleFactory.chPubTitleCase();
+          const win = ev.view as (Window & { ZoteroPane?: any; Zotero_Tabs?: any }) | null;
+          const pane = win?.ZoteroPane;
+          const tabs = win?.Zotero_Tabs;
+          if (!pane?.libraryView || !tabs?.selectedIsLibrary) return;
+          HelperExampleFactory.chPubTitleCase(pane.getSelectedItems());
         }
       }
       // 显示数据目录 Alt+D

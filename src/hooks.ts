@@ -24,6 +24,8 @@ async function onStartup() {
   BasicExampleFactory.registerNotifier();
   //KeyExampleFactory.registerShortcuts();
   registerShortcuts(); //新的注册快捷键
+  // ItemTreeManager columns are global and are applied to every library view.
+  await UIExampleFactory.registerExtraColumn();
   await Promise.all(
     Zotero.getMainWindows().map((win) => onMainWindowLoad(win)),
   );
@@ -32,12 +34,9 @@ async function onStartup() {
 async function onMainWindowLoad(win: Window) {
   (win as any).MozXULElement.insertFTLIfNeeded(addonFTL);
   UIExampleFactory.registerAllMenus(); // 右键菜单 + Tools 菜单（多主窗口只注册一次）
-  // UIExampleFactory.registerRightClickMenuPopup(); // 右键弹出菜单
-  await UIExampleFactory.registerExtraColumn();
 }
 
 async function onMainWindowUnload(win: Window) {
-  ztoolkit.Keyboard.unregisterAll();
   unloadAddonFTL(win);
 }
 
@@ -80,8 +79,7 @@ async function onNotify(
         item.isRegularItem() &&
         // @ts-ignore item has no isFeedItem
         !item.isFeedItem &&
-        // @ts-ignore libraryID is got from item, so get() will never return false
-        Zotero.Libraries.get(item.libraryID)._libraryType == "user",
+        item.libraryID === Zotero.Libraries.userLibraryID,
     );
 
     if (regularItems.length !== 0) {

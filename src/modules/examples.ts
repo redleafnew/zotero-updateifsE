@@ -26,6 +26,65 @@ function example(
   return descriptor;
 }
 
+function getContextCollections(context: any): Zotero.Collection[] {
+  const collection = context.collectionTreeRow?.getChildren?.();
+  return collection && typeof collection.getChildItems === "function"
+    ? [collection as Zotero.Collection]
+    : [];
+}
+
+function getMenuContextItems(context: any): Zotero.Item[] {
+  const tabType = typeof context.tabType === "string" ? context.tabType : "";
+  const isReaderTab = tabType === "reader" || tabType.startsWith("reader/");
+  const isNoteTab = tabType === "note";
+  let items: Zotero.Item[] = Array.isArray(context.items)
+    ? context.items.filter(Boolean)
+    : [];
+
+  if (!items.length && context.tabID) {
+    if (isReaderTab) {
+      const reader = Zotero.Reader.getByTabID(context.tabID);
+      const item = reader?.itemID ? Zotero.Items.get(reader.itemID) : undefined;
+      if (item) items = [item];
+    } else if (isNoteTab) {
+      const noteEditor = Zotero.Notes.getByTabID(context.tabID);
+      const item = noteEditor?.itemID
+        ? Zotero.Items.get(noteEditor.itemID)
+        : undefined;
+      if (item) items = [item];
+    }
+  }
+
+  if (isReaderTab || isNoteTab) {
+    return items.map((item) => {
+      const parentID = item.parentItemID;
+      return parentID ? Zotero.Items.get(parentID) || item : item;
+    });
+  }
+
+  return items;
+}
+
+function getMenuEventWindow(ev: any): Window | undefined {
+  return ev?.target?.ownerDocument?.defaultView;
+}
+
+function openDialogInWindow(
+  dialog: any,
+  title: string,
+  features: any,
+  parentWindow?: Window,
+) {
+  if (parentWindow) {
+    const getGlobal = dialog.getGlobal.bind(dialog);
+    dialog.getGlobal = (name: string) =>
+      name === "openDialog"
+        ? parentWindow.openDialog.bind(parentWindow)
+        : getGlobal(name);
+  }
+  return dialog.open(title, features);
+}
+
 export class BasicExampleFactory {
   @example
   static registerNotifier() {
@@ -92,7 +151,7 @@ export class BasicExampleFactory {
     }
 
     if (addPubTitleCase) {
-      HelperExampleFactory.chPubTitleCase();
+      HelperExampleFactory.chPubTitleCase(regularItems);
     }
 
     // 得到添加的条目总数
@@ -132,26 +191,21 @@ export class BasicExampleFactory {
 export class KeyExampleFactory {
   // 得到所选条目
   @example
-  static getSelectedItems() {
-    const items = Zotero.getActiveZoteroPane()?.getSelectedItems() ?? [];
+  static getSelectedItems(items: Zotero.Item[]) {
     return items;
   }
   // 分类右击更新信息
   @example
-  static async setExtraCol() {
-    const collections = typeof ZoteroPane.getSelectedCollections === 'function'
-    ? ZoteroPane.getSelectedCollections()
-    : [ZoteroPane.getSelectedCollection()].filter(Boolean);
+  static async setExtraCol(collections: Zotero.Collection[]) {
     const items = collections.flatMap((c: Zotero.Collection) => c.getChildItems());
     await KeyExampleFactory.setExtra(items);
   }
   // 条目右键更新信息 右键菜单执行函数
   @example
-  static async setExtraItems() {
+  static async setExtraItems(items: Zotero.Item[]) {
     // var secretKey: any = Zotero.Prefs.get(`extensions.zotero.${config.addonRef}.secretkey`, true);
     const secretKey = getPref("secretkey");
     if (secretKey) {
-      const items = Zotero.getActiveZoteroPane()?.getSelectedItems() ?? [];
       await KeyExampleFactory.setExtra(items);
     } else {
       const alertInfo = getString("inputSecretkey");
@@ -956,17 +1010,13 @@ export class KeyExampleFactory {
 
   //分类右击更新信息
   @example
-  static async upMetaCol() {
-    const collections = typeof ZoteroPane.getSelectedCollections === 'function'
-    ? ZoteroPane.getSelectedCollections()
-    : [ZoteroPane.getSelectedCollection()].filter(Boolean);
+  static async upMetaCol(collections: Zotero.Collection[]) {
     const items = collections.flatMap((c: Zotero.Collection) => c.getChildItems());
     await KeyExampleFactory.upMeta(items);
   }
   //条目右键更新信息
   @example
-  static async upMetaItems() {
-    const items = Zotero.getActiveZoteroPane()?.getSelectedItems() ?? [];
+  static async upMetaItems(items: Zotero.Item[]) {
     await KeyExampleFactory.upMeta(items);
   }
 
@@ -1363,9 +1413,9 @@ export class UIExampleFactory {
           l10nID: `${addonRef}-upifs`,
           icon: menuIconUpIFs,
           onCommand: (ev: any, context: any) =>
-            KeyExampleFactory.setExtraItems(),
+            KeyExampleFactory.setExtraItems(getMenuContextItems(context)),
           onShowing: (ev: any, context: any) => {
-            const items = context.items ?? ZoteroPane.getSelectedItems();
+            const items = getMenuContextItems(context);
             context.setEnabled(
               items.some((item: Zotero.Item) =>
                 UIExampleFactory.checkItem(item),
@@ -1378,9 +1428,9 @@ export class UIExampleFactory {
           l10nID: `${addonRef}-upmeta`,
           icon: menuIconUpMeta,
           onCommand: (ev: any, context: any) =>
-            KeyExampleFactory.upMetaItems(),
+            KeyExampleFactory.upMetaItems(getMenuContextItems(context)),
           onShowing: (ev: any, context: any) => {
-            const items = context.items ?? ZoteroPane.getSelectedItems();
+            const items = getMenuContextItems(context);
             context.setEnabled(
               items.some((item: Zotero.Item) =>
                 UIExampleFactory.checkItemMeta(item),
@@ -1403,11 +1453,9 @@ export class UIExampleFactory {
           l10nID: `${addonRef}-upifs`,
           icon: menuIconUpIFs,
           onCommand: (ev: any, context: any) =>
-            KeyExampleFactory.setExtraCol(),
+            KeyExampleFactory.setExtraCol(getContextCollections(context)),
           onShowing: (ev: any, context: any) => {
-            const collections = typeof ZoteroPane.getSelectedCollections === 'function'
-              ? ZoteroPane.getSelectedCollections()
-              : [ZoteroPane.getSelectedCollection()].filter(Boolean);
+            const collections = getContextCollections(context);
             context.setEnabled(
               UIExampleFactory.canUpdateCol(collections, "ifs"),
             );
@@ -1417,11 +1465,10 @@ export class UIExampleFactory {
           menuType: "menuitem",
           l10nID: `${addonRef}-upmeta`,
           icon: menuIconUpMeta,
-          onCommand: (ev: any, context: any) => KeyExampleFactory.upMetaCol(),
+          onCommand: (ev: any, context: any) =>
+            KeyExampleFactory.upMetaCol(getContextCollections(context)),
           onShowing: (ev: any, context: any) => {
-            const collections = typeof ZoteroPane.getSelectedCollections === 'function'
-              ? ZoteroPane.getSelectedCollections()
-              : [ZoteroPane.getSelectedCollection()].filter(Boolean);
+            const collections = getContextCollections(context);
             context.setEnabled(
               UIExampleFactory.canUpdateCol(collections, "meta"),
             );
@@ -1477,7 +1524,10 @@ export class UIExampleFactory {
               menuType: "menuitem",
               l10nID: `${addonRef}-auBoldStar`,
               onCommand: (ev: any, context: any) =>
-                HelperExampleFactory.dialogAuProcess(),
+                HelperExampleFactory.dialogAuProcess(
+                  getMenuContextItems(context),
+                  getMenuEventWindow(ev),
+                ),
               onShowing: (ev: any, context: any) =>
                 context.setVisible(Boolean(getPref(`bold.star`))),
             },
@@ -1486,7 +1536,7 @@ export class UIExampleFactory {
               menuType: "menuitem",
               l10nID: `${addonRef}-cleanBold`,
               onCommand: (ev: any, context: any) =>
-                HelperExampleFactory.cleanBold(),
+                HelperExampleFactory.cleanBold(getMenuContextItems(context)),
               onShowing: (ev: any, context: any) =>
                 context.setVisible(Boolean(getPref(`remove.bold`))),
             },
@@ -1495,7 +1545,7 @@ export class UIExampleFactory {
               menuType: "menuitem",
               l10nID: `${addonRef}-cleanStar`,
               onCommand: (ev: any, context: any) =>
-                HelperExampleFactory.cleanStar(),
+                HelperExampleFactory.cleanStar(getMenuContextItems(context)),
               onShowing: (ev: any, context: any) =>
                 context.setVisible(Boolean(getPref(`remove.star`))),
             },
@@ -1504,7 +1554,7 @@ export class UIExampleFactory {
               menuType: "menuitem",
               l10nID: `${addonRef}-cleanBoldStar`,
               onCommand: (ev: any, context: any) =>
-                HelperExampleFactory.cleanBoldAndStar(),
+                HelperExampleFactory.cleanBoldAndStar(getMenuContextItems(context)),
               onShowing: (ev: any, context: any) =>
                 context.setVisible(Boolean(getPref(`remove.bold.star`))),
             },
@@ -1513,7 +1563,7 @@ export class UIExampleFactory {
               menuType: "menuitem",
               l10nID: `${addonRef}-chAuTitle`,
               onCommand: (ev: any, context: any) =>
-                HelperExampleFactory.changAuthorCase(),
+                HelperExampleFactory.changAuthorCase(getMenuContextItems(context)),
               onShowing: (ev: any, context: any) =>
                 context.setVisible(Boolean(getPref(`chang.author.case`))),
             },
@@ -1522,7 +1572,7 @@ export class UIExampleFactory {
               menuType: "menuitem",
               l10nID: `${addonRef}-swapAuName`,
               onCommand: (ev: any, context: any) =>
-                HelperExampleFactory.swapAuthorName(),
+                HelperExampleFactory.swapAuthorName(getMenuContextItems(context)),
               onShowing: (ev: any, context: any) =>
                 context.setVisible(Boolean(getPref(`swap.author`))),
             },
@@ -1536,7 +1586,7 @@ export class UIExampleFactory {
               menuType: "menuitem",
               l10nID: `${addonRef}-chTitleCase`,
               onCommand: (ev: any, context: any) =>
-                HelperExampleFactory.chanItemTitleCase(),
+                HelperExampleFactory.chanItemTitleCase(getMenuContextItems(context)),
               onShowing: (ev: any, context: any) =>
                 context.setVisible(Boolean(getPref(`chang.title`))),
             },
@@ -1545,7 +1595,10 @@ export class UIExampleFactory {
               menuType: "menuitem",
               l10nID: `${addonRef}-itemTitleFindReplace`,
               onCommand: (ev: any, context: any) =>
-                HelperExampleFactory.dialogItemTitleProcess(),
+                HelperExampleFactory.dialogItemTitleProcess(
+                  getMenuContextItems(context),
+                  getMenuEventWindow(ev),
+                ),
               onShowing: (ev: any, context: any) =>
                 context.setVisible(
                   Boolean(getPref(`item.title.find.replace`)),
@@ -1556,7 +1609,7 @@ export class UIExampleFactory {
               menuType: "menuitem",
               l10nID: `${addonRef}-chPubTitleCase`,
               onCommand: (ev: any, context: any) =>
-                HelperExampleFactory.chPubTitleCase(),
+                HelperExampleFactory.chPubTitleCase(getMenuContextItems(context)),
               onShowing: (ev: any, context: any) =>
                 context.setVisible(
                   Boolean(getPref(`chang.pub.title.case`)),
@@ -1567,7 +1620,10 @@ export class UIExampleFactory {
               menuType: "menuitem",
               l10nID: `${addonRef}-chPubTitle`,
               onCommand: (ev: any, context: any) =>
-                HelperExampleFactory.dialogChPubTitle(),
+                HelperExampleFactory.dialogChPubTitle(
+                  getMenuContextItems(context),
+                  getMenuEventWindow(ev),
+                ),
               onShowing: (ev: any, context: any) =>
                 context.setVisible(Boolean(getPref(`chang.pub.title`))),
             },
@@ -1609,7 +1665,10 @@ export class UIExampleFactory {
           l10nID: `${addonRef}-cleanExtra`,
           icon: menuIconUpIFs,
           onCommand: (ev: any, context: any) =>
-            HelperExampleFactory.emptyExtra(),
+            HelperExampleFactory.emptyExtra(
+              getMenuContextItems(context),
+              getMenuEventWindow(ev),
+            ),
         },
       ],
     });
@@ -2128,14 +2187,15 @@ export class HelperExampleFactory {
     return whiteSpace;
   }
 
-  static async emptyExtra() {
-    const items: any = KeyExampleFactory.getSelectedItems();
+  static async emptyExtra(items: Zotero.Item[], parentWindow?: Window) {
     if (items.length == 0) {
       const alertInfo = getString("zeroItem");
-      this.progressWindow(alertInfo, "fail");
+      this.progressWindow(alertInfo, "fail", parentWindow);
       return;
     } else {
-      const truthBeTold = window.confirm(getString("cleanExtraAlt"));
+      const truthBeTold = parentWindow
+        ? parentWindow.confirm(getString("cleanExtraAlt"))
+        : window.confirm(getString("cleanExtraAlt"));
       if (truthBeTold) {
         for (const item of items) {
           if (item.isRegularItem() && !(item instanceof Zotero.Collection)) {
@@ -2148,7 +2208,7 @@ export class HelperExampleFactory {
           }
         }
         const alertInfo = getString("cleanExtraSuc");
-        HelperExampleFactory.progressWindow(alertInfo, "success");
+        HelperExampleFactory.progressWindow(alertInfo, "success", parentWindow);
       }
     }
   }
@@ -2165,7 +2225,11 @@ export class HelperExampleFactory {
   // }
 
   // 更改期刊名称
-  static async chPubTitle(oldTitle: string, newTitle: string) {
+  static async chPubTitle(
+    oldTitle: string,
+    newTitle: string,
+    selectedItems: Zotero.Item[],
+  ) {
     // var oldTitle = document.getElementById('id-updateifs-old-title-textbox').value.trim();
     // var newTitle = document.getElementById('id-updateifs-new-title-textbox').value.trim();
     // 如果新或老题目为空则提示
@@ -2174,7 +2238,7 @@ export class HelperExampleFactory {
       alertInfo = getString("pubTitleEmpty");
       HelperExampleFactory.progressWindow(alertInfo, "fail");
     } else {
-      const items = KeyExampleFactory.getSelectedItems();
+      const items = KeyExampleFactory.getSelectedItems(selectedItems);
       let n = 0;
       let itemOldTitle = "";
       if (items.length == 0) {
@@ -2200,8 +2264,7 @@ export class HelperExampleFactory {
   }
 
   // 更改期刊大小写
-  static async chPubTitleCase() {
-    const items: any = KeyExampleFactory.getSelectedItems();
+  static async chPubTitleCase(items: Zotero.Item[]) {
     const whiteSpace = HelperExampleFactory.whiteSpace();
     let n = 0;
     let newPubTitle = "";
@@ -2242,8 +2305,7 @@ export class HelperExampleFactory {
 
   // 将题目改为句首字母大写
   @example
-  static async chanItemTitleCase() {
-    const items: any = KeyExampleFactory.getSelectedItems();
+  static async chanItemTitleCase(items: Zotero.Item[]) {
     const whiteSpace = HelperExampleFactory.whiteSpace();
     let n = 0;
 
@@ -2473,7 +2535,11 @@ export class HelperExampleFactory {
 
   // 作者处理函数 加粗加星
   @example
-  static async auProcess(author: string, process: string) {
+  static async auProcess(
+    author: string,
+    process: string,
+    selectedItems: Zotero.Item[],
+  ) {
     const oldName = HelperExampleFactory.newNames(author, process)![0];
     const newFirstName = HelperExampleFactory.newNames(author, process)![1];
     const newLastName = HelperExampleFactory.newNames(author, process)![2];
@@ -2485,7 +2551,7 @@ export class HelperExampleFactory {
     let alertInfo: string;
     //await Zotero.DB.executeTransaction(async function () {
 
-    const items = KeyExampleFactory.getSelectedItems();
+    const items = KeyExampleFactory.getSelectedItems(selectedItems);
     if (items.length == 0) {
       // 如果没有选中条目则提示，中止
       alertInfo = getString("zeroItem");
@@ -2623,10 +2689,9 @@ export class HelperExampleFactory {
   }
 
   // 清除加粗
-  static async cleanBold() {
+  static async cleanBold(items: Zotero.Item[]) {
     let rn = 0;
     let alertInfo: string;
-    const items = KeyExampleFactory.getSelectedItems();
     if (items.length == 0) {
       // 如果没有选中条目则提示，中止
       alertInfo = getString("zeroItem");
@@ -2666,10 +2731,9 @@ export class HelperExampleFactory {
   }
 
   // 清除加星
-  static async cleanStar() {
+  static async cleanStar(items: Zotero.Item[]) {
     let rn = 0;
     let alertInfo: string;
-    const items = KeyExampleFactory.getSelectedItems();
     if (items.length == 0) {
       // 如果没有选中条目则提示，中止
       alertInfo = getString("zeroItem");
@@ -2704,10 +2768,9 @@ export class HelperExampleFactory {
   }
 
   // 清除加粗加星
-  static async cleanBoldAndStar() {
+  static async cleanBoldAndStar(items: Zotero.Item[]) {
     let rn = 0;
     let alertInfo: string;
-    const items = KeyExampleFactory.getSelectedItems();
     if (items.length == 0) {
       // 如果没有选中条目则提示，中止
       alertInfo = getString("zeroItem");
@@ -2753,11 +2816,10 @@ export class HelperExampleFactory {
 
   @example
   // 交换作者姓和名
-  static async swapAuthorName() {
+  static async swapAuthorName(items: Zotero.Item[]) {
     let rn = 0; //计数替换条目个数
     let alertInfo: string;
     //var newFieldMode = 0; // 0: two-field, 1: one-field (with empty first name)
-    const items = KeyExampleFactory.getSelectedItems();
     if (items.length == 0) {
       // 如果没有选中条目则提示，中止
       alertInfo = getString("zeroItem");
@@ -2790,12 +2852,11 @@ export class HelperExampleFactory {
 
   // 更改作者名称大小写
   @example
-  static async changAuthorCase() {
+  static async changAuthorCase(items: Zotero.Item[]) {
     let rn = 0; //计数替换条目个数
     let alertInfo: string;
     // var newFieldMode = 0; // 0: two-field, 1: one-field (with empty first name)
     //await Zotero.DB.executeTransaction(async function () {
-    const items = KeyExampleFactory.getSelectedItems();
     if (items.length == 0) {
       // 如果没有选中条目则提示，中止
       alertInfo = getString("zeroItem");
@@ -2838,7 +2899,11 @@ export class HelperExampleFactory {
 
   // 条目题目处理函数 条目查找替换
   @example
-  static async itemTitleFindRep(oldTitle: string, newTitle: string) {
+  static async itemTitleFindRep(
+    oldTitle: string,
+    newTitle: string,
+    selectedItems: Zotero.Item[],
+  ) {
     let alertInfo: string;
     // 如果新或老题目为空则提示
     if (oldTitle == "" || newTitle == "") {
@@ -2851,7 +2916,7 @@ export class HelperExampleFactory {
       let n = 0;
       let itemOldTitle = ""; // 原题目
       let replaced_title = ""; // 新题目
-      const items = KeyExampleFactory.getSelectedItems();
+      const items = KeyExampleFactory.getSelectedItems(selectedItems);
       if (items.length == 0) {
         // 如果没有选中条目则提示，中止
         alertInfo = getString("zeroItem");
@@ -2878,7 +2943,7 @@ export class HelperExampleFactory {
 
   @example
   // 作者处理对话框{
-  static async dialogAuProcess() {
+  static async dialogAuProcess(items: Zotero.Item[], parentWindow?: Window) {
     const padding = "1px 1px 1px 1px";
     const margin = "1px 1px 1px 30px";
     const widthSmall = "60px";
@@ -2953,7 +3018,7 @@ export class HelperExampleFactory {
                     "dialog-input4",
                   ) as HTMLInputElement
                 ).value;
-                this.auProcess(author, "bold");
+                this.auProcess(author, "bold", items);
               },
             },
           ],
@@ -2995,7 +3060,7 @@ export class HelperExampleFactory {
                     "dialog-input4",
                   ) as HTMLInputElement
                 ).value;
-                this.auProcess(author, "star");
+                this.auProcess(author, "star", items);
               },
             },
           ],
@@ -3038,7 +3103,7 @@ export class HelperExampleFactory {
                     "dialog-input4",
                   ) as HTMLInputElement
                 ).value;
-                this.auProcess(author, "boldStar");
+                this.auProcess(author, "boldStar", items);
               },
             },
           ],
@@ -3077,7 +3142,7 @@ export class HelperExampleFactory {
               type: "click",
               listener: (e: Event) => {
                 // var author = (dialog.window.document.getElementById('dialog-input4') as HTMLInputElement).value;
-                HelperExampleFactory.cleanBold();
+                HelperExampleFactory.cleanBold(items);
               },
             },
           ],
@@ -3117,7 +3182,7 @@ export class HelperExampleFactory {
               type: "click",
               listener: (e: Event) => {
                 // var author = (dialog.window.document.getElementById('dialog-input4') as HTMLInputElement).value;
-                HelperExampleFactory.cleanStar();
+                HelperExampleFactory.cleanStar(items);
               },
             },
           ],
@@ -3156,7 +3221,7 @@ export class HelperExampleFactory {
               type: "click",
               listener: (e: Event) => {
                 // var author = (dialog.window.document.getElementById('dialog-input4') as HTMLInputElement).value;
-                HelperExampleFactory.cleanBoldAndStar();
+                HelperExampleFactory.cleanBoldAndStar(items);
               },
             },
           ],
@@ -3190,17 +3255,17 @@ export class HelperExampleFactory {
       //   },
       // })
       // .setDialogData(dialogData)
-      .open(getString("authorProcessDiaTitle"), {
+    openDialogInWindow(dialog, getString("authorProcessDiaTitle"), {
         width: 500,
         height: 250,
         centerscreen: true,
         // fitContent: true,
-      });
+      }, parentWindow);
   }
 
   @example
   // 条目题目查找替换
-  static async dialogItemTitleProcess() {
+  static async dialogItemTitleProcess(items: Zotero.Item[], parentWindow?: Window) {
     const padding = "1px 1px 1px 1px";
     const dialog = new ztoolkit.Dialog(5, 2)
       .addCell(
@@ -3319,7 +3384,7 @@ export class HelperExampleFactory {
                     "item-title-replace-input",
                   ) as HTMLInputElement
                 ).value;
-                this.itemTitleFindRep(searchText, repText);
+                this.itemTitleFindRep(searchText, repText, items);
               },
             },
           ],
@@ -3338,17 +3403,17 @@ export class HelperExampleFactory {
         },
         false,
       )
-      .open(getString("titleSearchReplaceWin"), {
+    openDialogInWindow(dialog, getString("titleSearchReplaceWin"), {
         width: 510,
         height: 250,
         centerscreen: true,
         // fitContent: true,
-      });
+      }, parentWindow);
   }
 
   @example
   // 更改期刊题目对话框
-  static async dialogChPubTitle() {
+  static async dialogChPubTitle(items: Zotero.Item[], parentWindow?: Window) {
     const padding = "1px 1px 1px 1px";
     const dialog = new ztoolkit.Dialog(7, 1)
       .addCell(
@@ -3467,7 +3532,7 @@ export class HelperExampleFactory {
                     "change-pub-title-new",
                   ) as HTMLInputElement
                 ).value;
-                this.chPubTitle(searchText, repText);
+                this.chPubTitle(searchText, repText, items);
               },
             },
           ],
@@ -3486,12 +3551,12 @@ export class HelperExampleFactory {
         },
         false,
       )
-      .open(getString("change-pub-title"), {
+    openDialogInWindow(dialog, getString("change-pub-title"), {
         width: 510,
         height: 300,
         centerscreen: true,
         // fitContent: true,
-      });
+      }, parentWindow);
   }
 
   @example
@@ -3637,8 +3702,11 @@ export class HelperExampleFactory {
   */
   //进度条
   @example
-  static progressWindow(info: string, status: string) {
-    new ztoolkit.ProgressWindow(config.addonName)
+  static progressWindow(info: string, status: string, parentWindow?: Window) {
+    new ztoolkit.ProgressWindow(
+      config.addonName,
+      { window: parentWindow, closeOnClick: true },
+    )
       .createLine({
         text: info,
         type: status,

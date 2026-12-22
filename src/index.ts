@@ -8,8 +8,6 @@ const basicTool = new BasicTool();
 if (!basicTool.getGlobal("Zotero")[config.addonInstance]) {
   // Set global variables
   _globalThis.Zotero = basicTool.getGlobal("Zotero");
-  _globalThis.ZoteroPane = basicTool.getGlobal("ZoteroPane");
-  _globalThis.Zotero_Tabs = basicTool.getGlobal("Zotero_Tabs");
   _globalThis.window = basicTool.getGlobal("window");
   _globalThis.window.confirm = basicTool.getGlobal("confirm");
   _globalThis.document = basicTool.getGlobal("document");
