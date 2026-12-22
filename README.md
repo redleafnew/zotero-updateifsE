@@ -16,7 +16,7 @@
 
 1. 更新期刊信息。
    - 点击分类及条目右键菜单中的`从easyScholar更新期刊信息`或使用快捷键（默认为`Ctrl+J`，可在设置中修改或停用快捷键）后，Green Frog插件根据条目语言从[easyScholar](https://easyscholar.cc)获取期刊信息等，具体包括：
-      - 获取期刊或会议论文（需要将会议名称填入`Conference Name`字段）的`JCR分区`、`中科院分区基础版`、`中科院分区升级版`、`影响因子`和`5年影响因子`、`EI`、`中科院升级版Top分区`、`中科院升级版小类分区`、`中科院预警`等信息。
+      - 获取期刊或会议论文（需要将会议名称填入`Conference Name`字段）的`JCR分区`、`中科院分区基础版`、`中科院分区升级版`、`影响因子`和`5年影响因子`、`EI`、`中科院升级版Top分区`、`中科院升级版小类分区`、`中科院预警`、`新锐分区`、`新锐Top分区`、`新锐小类分区`、`新锐预警`等信息。
       - 获取中文期刊是否`EI`、`CSCD收录`、`北大/南大核心`、`科技核心`、`SSCI`、`AJG`、`UTD24`、`FT50`、`CCF`、`FMS`、`JCI`、`AHCI`、`ESI`、`复合影响因子`，`综合影响因子`，以及`南农大核心期刊`、`南农大高质量期刊`、各个大学对期刊的分类信息。
       - 基于[easyScholar](https://easyscholar.cc)自定义数据集（详见[easyScholar](https://easyscholar.cc)获取期刊信息）。
          - 如果要使用自定义数据集，需要在[easyScholar](https://easyscholar.cc)网站中登录，添加并在easyScholar浏览器插件中选中需要的自定义数据集。
@@ -75,8 +75,8 @@ The [latest version](https://github.com/redleafnew/zotero-updateifsE/releases/la
 
 1. Update Journal Information from easyScholar.
    - Click `Update Journal Information from easyScholar` in the collection/item context menu, or trigger shortcut (default `Ctrl+J`, you can change or disable it in the Settings) to update the information of Journals, including:
-     - Update `JCR Quartile`, `CAS Quartile`, `impact factor`, `5 year impact factor` and `EI` using name of the journal from [easyScholar](https://easyscholar.cc)
-     - Update `JCR Quartile`, `CAS Quartile`, `EI`, `SCI Up Top`、`SCI Up Small`， `impact factor(IF)`, `5 year IF`, `CSCD`, `PKU Core`, `NJU Core`, `Sci & Tech Core`, `SSCI`, `AJG`, `UTD24`, `FT50`, `CCF`, `FMS`, `JCI`, `AHCI`, `CAS Warning`, `ESI`, `Compound IF`, `Comprehensive IF`, and some universities' journal category will be fetched from [easyScholar](https://easyscholar.cc) 
+     - Update `JCR Quartile`, `CAS Basic version`, `CAS Updated version`, `impact factor`, `5 year impact factor`, `EI`, `SCI Up Top`, `SCI Up Small`, `CAS Warning`, `XinRui Quartile`, `XinRui Top`, `XinRui Small` and `XinRui Warning` using name of the journal from [easyScholar](https://easyscholar.cc)
+     - Update `EI`, `CSCD`, `PKU Core`, `NJU Core`, `Sci & Tech Core`, `SSCI`, `AJG`, `UTD24`, `FT50`, `CCF`, `FMS`, `JCI`, `AHCI`, `ESI`, `Compound IF`, `Comprehensive IF`, and some universities' journal category will be fetched from [easyScholar](https://easyscholar.cc) 
    - The Journal Information will be saved in `"Extra"` field.
 
 2. Update item Metadata.
